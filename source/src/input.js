@@ -4,7 +4,7 @@ const TAP = 9, HOLD = 380;
 export class Camera {
   constructor() { this.x = 8; this.y = 8; this.z = 1; this.tx = null; this.ty = null; this.tz = null; this.vx = 0; this.vy = 0; this.w = 1; this.h = 1; this.dpr = 1; this.oy = 0; this.min = .45; this.max = 3.6; }
   resize(w, h, dpr) { this.w = w; this.h = h; this.dpr = dpr; }
-  fit() { return Math.max(.8, Math.min(2, Math.min(this.w, this.h) / (T * 10.5))); }
+  fit() { return Math.max(.8, Math.min(2, Math.min(this.w, this.h) / (T * 12.4))); }
   toWorld(sx, sy) { return [this.x + (sx - this.w / 2) / (T * this.z), this.y + (sy - this.h / 2 - this.oy) / (T * this.z)]; }
   toScreen(x, y) { return [(x - this.x) * T * this.z + this.w / 2, (y - this.y) * T * this.z + this.h / 2 + this.oy]; }
   zoomAt(sx, sy, z) { const [wx, wy] = this.toWorld(sx, sy); this.z = Math.max(this.min, Math.min(this.max, z)); this.x = wx - (sx - this.w / 2) / (T * this.z); this.y = wy - (sy - this.h / 2 - this.oy) / (T * this.z); this.tx = this.ty = null; }

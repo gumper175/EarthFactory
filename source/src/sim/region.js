@@ -346,6 +346,7 @@ export class Region {
     e.I[n] -= q; e.tot -= q; this.cntC[n] += q;
     const v = ITEMS[n].price * q * e.d.price * this.adv.sell * this.game.catMult(n);
     this.sold += v; this.game.sale += v;
+    if (ITEMS[n].cat !== 'raw') this.game.S.st.goods = (this.game.S.st.goods || 0) + q;
     return v;
   }
   // ---- power ------------------------------------------------------------------------------------

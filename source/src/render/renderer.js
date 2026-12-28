@@ -18,8 +18,10 @@ const JUN = { split: 'splitter', merge: 'merger', sort: 'sorter' };
 const ICON = { [ST.INPUT]: 'st_input', [ST.FULL]: 'st_full', [ST.POWER]: 'st_power', [ST.LINK]: 'st_link', [ST.DRY]: 'st_dry', [ST.RECIPE]: 'st_recipe', [ST.FUEL]: 'st_input', [ST.OFF]: 'st_off', [ST.PAIR]: 'st_link' };
 const WHITE = 0xffffffff, SH = rgba(8, 9, 14, 90);
 const PROP = { valley: ['bush', 'boulder'], ridge: ['boulder', 'boulder'], basin: ['coalrock', 'bush'], coast: ['bush', 'bush'], desert: ['cactus', 'boulder'], alpine: ['pine', 'snowrock'], north: ['pine', 'snowrock'], complex: ['bollard', 'bollard'] };
-const FLOOR = { valley: [255, 246, 240], ridge: [244, 240, 246], basin: [226, 230, 238], coast: [240, 252, 255], desert: [255, 244, 224], alpine: [236, 246, 255], north: [240, 250, 255], complex: [250, 255, 255] };
+const FLOOR = { valley: [255, 238, 232], ridge: [212, 226, 255], basin: [196, 196, 206], coast: [222, 255, 250], desert: [255, 236, 196], alpine: [226, 240, 255], north: [205, 236, 250], complex: [255, 255, 255] };
 
+// Gaps in the steel floor where the natural ground of the region shows through (looks only, building is not affected).
+const patch = (seed, x, y) => { const n = (k, a, b) => { const u = x / k, v = y / k, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, h = (p, q) => hash2(seed ^ a, i + p, j + q) % 1000 / 1000; return (h(0, 0) * (1 - f) + h(1, 0) * f) * (1 - g) + (h(0, 1) * (1 - f) + h(1, 1) * f) * g; }; return n(5, 91) * .7 + n(2, 57) * .3 > .62; };
 export class Renderer {
   constructor(canvas) { this.g = new GL(canvas); this.chunks = new Map(); this.parts = []; this.pool = []; this.belts = []; this.mach = []; this.lights = []; this.frame = 0; this.q = { light: true, smoke: true }; this.stats = {}; }
   setImage(img, font) { this.g.setImage(img, makeGlyphs(font)); }
@@ -34,7 +36,7 @@ export class Renderer {
       const oL = R.ownsTile(cx * CH - 1, cy * CH), oR = R.ownsTile(cx * CH + CH, cy * CH), oU = R.ownsTile(cx * CH, cy * CH - 1), oD = R.ownsTile(cx * CH, cy * CH + CH);
       for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) {
         const X = cx * CH + x, Y = cy * CH + y, h = hash2(W.seed ^ 9, X, Y) % 100, d = W.depAt(X, Y);
-        if (own && !(d && (d.type === 'water' || d.type === 'crude_oil'))) { g.quad(SPR['floor' + (h < 62 ? 0 : h < 74 ? 1 : h < 86 ? 2 : h < 90 ? 4 : h < 96 ? 5 : 3)], X * T, Y * T, T, T, fc); } else g.quad(SPR[`ground_${gr}${h & 3}`], X * T, Y * T, T, T, own ? rgba(205, 205, 215) : gc);
+        if (own && !patch(W.seed, X, Y) && !(d && (d.type === 'water' || d.type === 'crude_oil'))) { g.quad(SPR['floor' + (h < 62 ? 0 : h < 74 ? 1 : h < 86 ? 2 : h < 90 ? 4 : h < 96 ? 5 : 3)], X * T, Y * T, T, T, fc); } else g.quad(SPR[`ground_${gr}${h & 3}`], X * T, Y * T, T, T, own ? rgba(190, 190, 200) : gc);
       }
       if (own) for (let i = 0; i < CH; i++) { if (!oR) g.quad(SPR.kerb0, ((cx + 1) * CH - 1) * T, (cy * CH + i) * T, T, T); if (!oL) g.quad(SPR.kerb2, cx * CH * T, (cy * CH + i) * T, T, T); if (!oD) g.quad(SPR.kerb1, (cx * CH + i) * T, ((cy + 1) * CH - 1) * T, T, T); if (!oU) g.quad(SPR.kerb3, (cx * CH + i) * T, cy * CH * T, T, T); }
       for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) {

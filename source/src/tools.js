@@ -66,7 +66,7 @@ export class Tools {
     if (this.land || this.view.sel) { this.land = null; this.view.area = null; this.view.sel = null; app.ui.bar(); app.ui.closeSheet(true); }
     const it = ITEMS[r.dep.item], X = wx * T, Y = wy * T, col = hexc(COLS[it.col] || '#c0b8b0'), rd = app.rd; app.haptic();
     app.sfx('mine', it.id); rd.burst(X, Y, app.prefs.reduce ? 3 : 8, { col }); rd.emit('puff', X, Y, { size: .7, life: .4, vy: -10 }); rd.emit('item', X, Y - 6, { item: it.n, vx: (Math.random() - .5) * 60, vy: -90, g: 300, life: .5 });
-    rd.float(X + (Math.random() - .5) * 14, Y - 26, r.v ? '+' + this.G.$(r.v) : '+' + r.q, r.v ? rgba(101, 245, 138) : rgba(255, 219, 110), { item: it.n });
+    const lane = this.lane = ((this.lane || 0) + 1) % 4; rd.float(X + [-34, 14, -10, 38][lane] / Math.max(1, app.cam.z), Y - 26 - (lane & 1) * 12, r.v ? '+' + this.G.$(r.v) : '+' + r.q, r.v ? rgba(101, 245, 138) : rgba(255, 219, 110), { item: it.n });
     this.info = { dep: r.dep, help: r.help, t: 4 }; app.game.emit('mined', r); app.ui.bar();
   }
   hold(wx, wy) {

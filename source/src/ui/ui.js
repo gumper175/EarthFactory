@@ -11,7 +11,7 @@ import { inspectPanel } from './inspect.js';
 import { ZERO } from '../core/big.js';
 
 export class UI {
-  constructor(app) { this.app = app; this.root = document.getElementById('ui'); this.live = []; this.hudLive = []; this.sheet = null; this.stack = []; this.log = []; this.unread = 0; this.tT = 0; this.lastFocus = null; }
+  constructor(app) { this.app = app; this.root = document.getElementById('ui'); this.live = []; this.hudLive = []; this.sheet = null; this.stack = []; this.log = []; this.unread = 0; this.tT = 0; this.lastFocus = null; this.held = false; this.holdTaps(); }
   get G() { return this.app.game; }
   // ---- live values: fn returns a string or runs on an element ----
   L(fn, cls = '', list = this.live) { const e = h('span' + (cls ? '.' + cls : '')); const o = { e, v: null, run: () => { const s = String(fn()); if (s !== o.v) { o.v = s; e.textContent = s; } } }; o.run(); list.push(o); return e; }
@@ -29,7 +29,7 @@ export class UI {
     const bell = h('button.sq', { type: 'button', 'aria-label': 'Notifications', onclick: () => { a.sfx('click'); this.toggle('log'); } }, ic('bell', 2), h('i.dot')); this.bind(bell, e => { e.classList.toggle('new', this.unread > 0); }, this.hudLive);
     const inc = L(() => '+' + money(G().income()) + '/s', 'inc');
     this.hud = h('div.hud', h('button.cash', { type: 'button', 'aria-label': 'Money and statistics', onclick: () => { a.sfx('click'); this.toggle('stats'); } }, ic('coins', 2), h('div', L(() => money(G().S.money), 'mon'), inc)),
-      h('button.reg', { type: 'button', 'aria-label': 'Regions', onclick: () => { a.sfx('click'); this.toggle('regions'); } }, ic('globe', 2), L(() => G().region.def.name)),
+      h('button.reg', { type: 'button', 'aria-label': 'Regions', onclick: () => { a.sfx('click'); this.toggle('regions'); } }, ic('globe', 2), L(() => G().region.def.short || G().region.def.name)),
       bell, h('button.sq', { type: 'button', 'aria-label': 'Settings', onclick: () => { a.sfx('click'); this.toggle('settings'); } }, ic('gear', 2)),
       h('div.chips', powerChip, lab, pol, ev));
     const tab = (id, icon, label, fn) => h('button.tab', { type: 'button', 'data-tab': id, onclick: () => { a.sfx('click'); fn(); } }, ic(icon, 1), h('span', label));
@@ -66,11 +66,14 @@ export class UI {
   }
   inspect(e) { this.app.tools.land = null; this.show('inspect', () => inspectPanel(this, e)); this.app.reveal(e); }
   show(id, make) {
-    const same = this.sheet?.id === id; const keep = same ? this.sheet.body.scrollTop : 0; if (!same) this.lastFocus = document.activeElement;
+    const same = this.sheet?.id === id; const keep = same ? this.sheet.body.scrollTop : 0; const strip = same ? this.sheet.el.querySelector('.tabs')?.scrollLeft || 0 : 0; if (!same) this.lastFocus = document.activeElement;
     this.live = []; const p = make(); if (!p) return this.closeSheet();
     const body = h('div.body' + (p.cls ? '.' + p.cls : ''), p.body); body.id = 'sheet-body';
     const el = h('section.sheet.s-' + id, { role: 'dialog', 'aria-label': p.title, tabindex: '-1' }, h('header', p.icon && ic(p.icon, 2), h('h2', p.title), p.head, h('button.x', { type: 'button', 'aria-label': 'Close', onclick: () => { this.app.sfx('cancel'); this.closeSheet(); } }, ic('cross', 2))), p.top, body, p.foot);
-    if (same) el.classList.add('still'); this.sheet?.el.remove(); this.sheet = { id, el, body, make, sig: p.sig, last: p.sig && p.sig(), tick: p.tick, close: p.close }; this.root.append(el); body.scrollTop = keep; document.body.dataset.sheet = id; if (!same) el.focus({ preventScroll: true }); p.ready?.(el, same); this.bar();
+    if (same) el.classList.add('still'); else for (const t of document.querySelectorAll('.toast.gold')) t.remove(); this.sheet?.el.remove(); this.sheet = { id, el, body, make, sig: p.sig, last: p.sig && p.sig(), tick: p.tick, close: p.close }; this.root.append(el); body.scrollTop = keep; const T = el.querySelector('.tabs'), on = T?.querySelector('.on'); if (on) { T.scrollLeft = strip; const l = on.offsetLeft - T.offsetLeft, r = l + on.offsetWidth; if (l < T.scrollLeft) T.scrollLeft = l - 24; else if (r > T.scrollLeft + T.clientWidth) T.scrollLeft = r - T.clientWidth + 24; } document.body.dataset.sheet = id; if (!same) el.focus({ preventScroll: true }); p.ready?.(el, same); this.bar();
+  }
+  holdTaps() { // no refresh while a finger rests on a panel, or the button under it would be gone before the click
+    const free = () => setTimeout(() => { this.held = false; }, 80); addEventListener('pointerdown', e => { if (e.target.closest?.('.sheet')) this.held = true; }, true); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, free, true); window.addEventListener('blur', e => { if (e.target === window) free(); });
   }
   rebuild() { if (this.sheet) this.show(this.sheet.id, this.sheet.make); }
   closeSheet(quiet) { if (!this.sheet) return; const s = this.sheet; this.sheet = null; this.live = []; s.close?.(); s.el.remove(); delete document.body.dataset.sheet; if (s.id === 'inspect' && !quiet) this.app.tools.view.sel = null; if (!quiet) this.lastFocus?.focus?.({ preventScroll: true }); this.bar(); }
@@ -86,15 +89,15 @@ export class UI {
   // ---- notifications ----
   toast(text, kind = '', icon) {
     const now = performance.now(); if (this.lastToast && this.lastToast.text === text && now - this.lastToast.t < 1500) return; this.lastToast = { text, t: now };
-    let box = document.getElementById('toasts'); const e = h('div.toast' + (kind ? '.' + kind : ''), { role: kind === 'bad' ? 'alert' : 'status' }, icon && ic(icon, 2), h('span', text)); box.append(e); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => e.classList.add('out'), kind === 'bad' ? 2600 : 3200); setTimeout(() => e.remove(), 3700);
+    let box = document.getElementById('toasts'); const e = h('div.toast' + (kind ? '.' + kind : ''), { role: kind === 'bad' ? 'alert' : 'status' }, icon && ic(icon, 2), h('span', text)); box.append(e); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => e.classList.add('out'), kind === 'bad' ? 2600 : 3200); setTimeout(() => e.remove(), 3700);
   }
-  note(text, icon, open) { this.log.unshift({ text, icon, open, t: Date.now() }); if (this.log.length > 60) this.log.pop(); this.unread++; this.toast(text, 'gold', icon); }
+  note(text, icon, open) { this.log.unshift({ text, icon, open, t: Date.now() }); if (this.log.length > 60) this.log.pop(); this.unread++; if (!this.sheet && !document.querySelector('.modal')) this.toast(text, 'gold', icon); } // open panels are not covered, the bell keeps the message
   // ---- tick ----
   tick(dt) {
     if ((this.tT += dt) < .2) return; const s = this.tT; this.tT = 0; for (const o of this.hudLive) o.run();
     const t = this.app.tools; if (t.mode === 'place' || t.mode === 'bp' || t.mode === 'belt') { const o = t.view.ghost?.why || t.view.bp?.chk?.why || t.view.plan?.why; t.refresh(); const n = t.view.ghost?.why || t.view.bp?.chk?.why || t.view.plan?.why; if (o !== n && this.app.input.mode !== 'tool') this.bar(); }
     if (t.land && this.barLive) for (const o of this.barLive) o.run();
-    const q = this.sheet; if (q) { if (q.sig) { const v = q.sig(); if (v !== q.last && !q.el.querySelector('input:focus,select:focus')) { q.last = v; this.rebuild(); return; } } for (const o of this.live) o.run(); q.tick?.(s); }
+    const q = this.sheet; if (q) { if (q.sig && !this.held) { const v = q.sig(); if (v !== q.last && !q.el.querySelector('input:focus,select:focus')) { q.last = v; this.rebuild(); return; } } for (const o of this.live) o.run(); q.tick?.(s); }
   }
   hideGame() { this.closeSheet(true); this.root.hidden = true; }
 }

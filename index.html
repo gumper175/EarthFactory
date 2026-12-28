@@ -1,114 +1,31 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name=apple-mobile-web-app-capable content=yes><title>Earth Factory’s</title>
-<style>
-@font-face{font-family:mill;src:url(mill.ttf)}*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}body{margin:0;background:#10111c;color:#fff;font:16px/1.6 mill,monospace;text-transform:uppercase;text-align:center;overflow:hidden}canvas,#intro,main{position:fixed;inset:0;width:100%;height:100%;touch-action:none}main{pointer-events:none;padding:max(10px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:space-between}button,input,section{pointer-events:auto}button,section,header,input{font:inherit;text-transform:inherit;color:white;border:3px solid #080915;background:#303447;box-shadow:inset 0 3px #ffffff38,inset 0 -4px #111322,0 0 0 2px #62657b;padding:10px;border-radius:5px;text-shadow:2px 2px #10101c}button{cursor:pointer;min-height:46px}button:active,.gold,button:hover{background:#a95513;box-shadow:inset 0 3px #ffcf53,inset 0 -5px #633017,0 0 0 2px #ffc341}header,nav{display:flex;gap:6px;width:min(100%,600px);align-items:center;justify-content:space-between}header{background:#171925;padding:4px 8px;color:#ffd04e}nav button{flex:1;font-size:clamp(12px,3.3vw,16px);padding:4px}i{display:block;margin:auto;width:50px;height:39px;background:url(mill.png) var(--x) -317px/200px auto}footer{width:min(100%,600px)}#hint,#stats{background:#10121deb;padding:6px;font-size:14px;color:#ffe298;margin:8px auto;width:fit-content}#stats{color:#b8d6eb}b{color:#86fc92}#intro{background:linear-gradient(#0b0d1d33,#0a0c18bb),url(mill.png) center 18%/max(100vw,120vh) auto;display:grid;place-content:center;overflow:auto}h1{font-size:clamp(36px,8vmin,74px);line-height:1.2;color:#ffcc53;text-shadow:0 5px #9c4516,0 10px #100d19,-4px 0 #100d19,4px 0 #100d19;margin:0 0 30px}section{width:min(92vw,430px);background:#1b1e2dfc;padding:16px;max-height:86dvh;overflow:auto}section button,input{width:100%;margin:6px auto}input{user-select:text}h3{color:#ffc852;margin:6px}dialog{border:none;padding:3px;background:none;color:white}dialog::backdrop{background:#080916aa}small{font-size:13px;color:#c1ccdc}#toast{position:fixed;top:23%;left:50%;transform:translateX(-50%);background:#101520;color:#80ff97;pointer-events:none;z-index:9}#toast:not(:empty){padding:10px}#intro button{display:block;width:100%;margin:12px auto} [hidden]{display:none!important}@media(max-height:500px){i,#stats{display:none}#intro{display:flex;align-items:center;gap:20px}#intro section{width:45%}header{width:65%;font-size:13px}#hint{margin:4px}}
-</style></head><body>
-<canvas id=c></canvas><main hidden id=game><div style="width:min(100%,600px)"><header><span id=cash></span><b id=rate></b><button onclick="centerMap()">Home</button><button onclick="menu()">Menu</button></header><div id=stats></div></div>
-<footer><div id=hint></div><nav><button onclick="build()"><i style="--x:0px"></i>Build</button><button onclick="link()"><i style="--x:-50px"></i>Belts</button><button onclick="tech()"><i style="--x:-100px"></i>Upgrade</button><button onclick="lab()"><i style="--x:-150px"></i>Research</button></nav></footer></main>
-<div id=intro><h1>Earth<br>Factory’s</h1><section><button class=gold onclick="slots()">Play</button><button onclick="settings()">Settings</button><small>Industrial edition / 01</small></section></div>
-<dialog id=d><section id=panel></section></dialog><div id=toast></div><audio id=song loop src=music.mp3></audio>
-<script>
-const ctx=c.getContext('2d'),art=new Image;art.src='mill.png'
-const types=['Drill','Smelter','Press','Generator','Lab','Solar','Battery','Recycling','Reactor','Depot'],prices=[30,90,180,65,140,260,180,240,1600,45],rp=[0,0,0,0,0,15,12,10,80,0],use=[2,3,4,-12,3,-5,0,2,-100,0],desc=['Put on ore. Auto sells raw ore.','Ore to bars / 3x','Bars to gears / 8x','12 MW / adds waste','Earn research points','5 MW / clean','Store spare power','Removes waste','100 MW / clean','Shipping bonus +50%'],routes=['Belt','Truck','Train','Drone','Cargo ship','Plane'],places=['Copper Valley','Iron Coast','Great Plains','Alpine Works']
-let s,w,slot,mode='',from,bend,route=0,auto=true,zoom=74,X=0,Y=0,timer,ac,opts=JSON.parse(localStorage.efopt||'{"fps":60,"music":0.2,"fx":0.3,"sci":false}'),bp,bonus=0
-function btn(a,f,g=''){return '<button class="'+g+'" onclick="'+f+'">'+a+'</button>'}
-function show(a,b){panel.innerHTML='<h3>'+a+'</h3>'+b+btn('Close','d.close()');if(!d.open)d.showModal();panel.scrollTop=0}
-function msg(a){toast.textContent=a;clearTimeout(timer);timer=setTimeout(()=>toast.textContent='',1800)}
-function sound(){song.volume=opts.music;song.play().catch(()=>{});ac??=new AudioContext();ac.resume();let o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=320+Math.random()*180;g.gain.value=opts.fx*.08;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.09);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.09)}
-document.addEventListener('click',sound)
-function fmt(n){if(n<1000)return Math.floor(n);let k=Math.floor(Math.log10(n)/3);return opts.sci||k>6?n.toExponential(2):(n/1000**k).toFixed(1)+['','K','M','B','T','Qa','Qi'][k]}
-function settings(){show('Settings',['music','fx'].map(k=>k+'<input type=range min=0 max=1 step=.05 value='+opts[k]+' oninput="opts.'+k+'=+this.value;saveOpts()">').join('')+btn(opts.fps==15?'Battery saver':opts.fps+' FPS','opts.fps=opts.fps==60?30:opts.fps==30?15:60;saveOpts();settings()')+btn(opts.sci?'Scientific':'Abbreviated','opts.sci=!opts.sci;saveOpts();settings()')+btn('iPhone profile','profile()'))}
-function saveOpts(){localStorage.efopt=JSON.stringify(opts);song.volume=opts.music}
-function slots(){show('Save slots',[1,2,3].map(i=>{let a=JSON.parse(localStorage['ef'+i]||'null');return btn(i+' / '+(a?(a.h?'Hardcore':'Balanced')+' $'+fmt(a.money):'New factory'),a?'start('+i+')':'setup('+i+')',i==1?'gold':'')}).join('')+btn('Import into empty slot','readFile(false)'))}
-function setup(i){slot=i;show('New factory','World seed<input id=seed maxlength=20 value='+Math.floor(Math.random()*99999)+'><label><input id=tut type=checkbox checked style="width:auto"> Tutorial</label>'+btn('Balanced','fresh(0)','gold')+btn('Hardcore','fresh(1)')+'<small>Hardcore doubles costs and reduces starting power and ore reserves.</small>')}
-function world(){return {m:[],ore:{},waste:0,charge:0}}
-function fresh(h){s={v:1,h,seed:seed.value,tut:tut.checked,money:0,r:0,worlds:[world()],id:0,level:0,global:1,taps:0,earned:0,claimed:{},freight:0,skills:[0,0,0],points:0,time:Date.now()};start(slot,true)}
-function save(){if(s)localStorage['ef'+slot]=JSON.stringify(s)}
-function start(i,newgame){slot=i;if(!newgame)s=JSON.parse(localStorage['ef'+i]);w=s.worlds[s.id];intro.hidden=true;game.hidden=false;centerMap();d.close();let old=s.money;tick();save();if(s.money-old>=1)msg('Offline +$'+fmt(s.money-old))}
-function centerMap(){X=Y=0;zoom=Math.min(96,innerWidth/5,innerHeight/5);mode=''}
-function price(i){return prices[i]*(1+s.h)}
-function ore(x,y,j=s.id){if(x==-1&&y==-1)return 1;if(x==1&&y==1)return 2;if(Math.abs(x)<3&&Math.abs(y)<3)return 0;let a=177+j;for(let v of s.seed)a=Math.imul(a^v.charCodeAt(),31);a^=Math.imul(x,73856093)^Math.imul(y,19349663);a=Math.imul(a^(a>>>16),0x45d9f3b);return (a>>>0)%13<2?1+(a&1):0}
-function remaining(o,x,y){return o.ore[[x,y]]??(s.h?350:1200)}
-function earn(n){s.money+=n;s.earned+=n}
-function tick(){let today=Math.floor(Date.now()/86400000);if(s.day!=today){s.day=today;s.base=s.taps}let now=Date.now(),dt=Math.max(0,Math.min(86400,(now-s.time)/1000));s.time=now;let income=0
-s.worlds.forEach((o,j)=>{
-let net=s.h?2:5,cap=0,poll=0,labs=0
-for(let a of o.m){net-=use[a.i]*a.l;if(a.i==6)cap+=300*a.l;if(a.i==3)poll+=a.l;if(a.i==7)poll-=3*a.l;if(a.i==4)labs+=a.l}
-let run=net<0?Math.min(dt,o.charge/-net):dt;o.charge=Math.max(0,Math.min(cap,o.charge+net*dt));o.waste=Math.max(0,Math.min(100,o.waste+poll*dt*.05));s.r+=labs*run*.25
-if(o===w)stats.textContent=places[j]+' / '+net+' MW / Waste '+Math.floor(o.waste)+'%'
-for(let a of o.m)if(!a.i){let q=a.l*s.global*(1-o.waste/200),mult=ore(a.x,a.y,j)==1?3:4,b=a
-for(let stage of [1,2,9]){let next=o.m.find(m=>m.id==b.to);if(next&&next.i==stage){mult*=(stage==1?3:stage==2?8/3:1.5)*(1+b.route*.15);q=Math.min(q,next.l*s.global);b=next}}
-let left=remaining(o,a.x,a.y),n=Math.min(left,run*q);o.ore[[a.x,a.y]]=left-n;mult*=2**s.level*(1+j)*(1+s.skills[1]*.25)*(bonus>now?2:1);earn(n*mult);if(left&&run)income+=q*mult}
-});cash.textContent='$'+fmt(s.money);rate.textContent='+$'+fmt(income)+'/s'
-hint.textContent=mode?typeof mode=='number'?'Tap a tile for '+types[mode-1]+' / Home cancels':mode:s.tut?(s.taps==0?'Tap the glowing copper or iron':!w.m.length?'Mine $'+price(0)+' then Build a drill on ore':w.m.length==1?'Build a smelter on an empty tile':'Belts connect your drill to a smelter'):'Tap ore to mine / Tap machines to inspect'
-}
-setInterval(()=>{if(s&&!document.hidden)tick()},250);setInterval(save,5000);onpagehide=save;document.onvisibilitychange=()=>{if(s){if(document.hidden){tick();save();song.pause()}else{tick();song.play().catch(()=>{})}}}
-function build(){show('Construction / $'+fmt(s.money),types.map((n,i)=>btn(n+' $'+price(i)+'<br><small>'+desc[i]+(rp[i]?' / '+rp[i]+' RP':'')+'</small>','choose('+i+')')).join(''))}
-function choose(i){if(s.r<rp[i]||s.money<price(i))return alert('Need $'+price(i)+' and '+rp[i]+' RP');mode=i+1;d.close()}
-function at(x,y){return w.m.find(a=>a.x==x&&a.y==y)}
-function make(i,x,y){return {i,x,y,id:crypto.randomUUID(),l:1,cost:price(i),route:0}}
-function link(){show('Transport',btn(auto?'Auto path':'Manual bend','auto=!auto;link()')+'Select a transport type, then tap the source and destination.'+routes.slice(0,s.freight+1).map((r,i)=>btn(r+' +'+15*i+'%','route='+i+';mode=\'Tap source machine\';d.close()')).join('')+btn('Auto connect all','connect()'))}
-function connect(){for(let a of w.m){let b=w.m.filter(z=>z.i==[1,2,9][a.i]).sort((u,v)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(v.x-a.x,v.y-a.y))[0];if(b){a.to=b.id;a.route=s.freight;delete a.via;s.tut=false}}mode='';d.close();msg('Connected compatible machines')}
-function tap(x,y){sound();let a=at(x,y),r=ore(x,y)
-if(mode=='Place blueprint')return paste(x,y)
-if(mode=='Tap source machine'){if(!a||a.i>2)return msg('Pick drill, smelter or press');from=a;bend=null;mode=auto?'Tap destination':'Tap a bend tile';return}
-if(mode=='Tap a bend tile'){bend=[x,y];mode='Tap destination';return}
-if(mode=='Tap destination'){if(!a||a.i!=9&&a.i!=from.i+1)return msg('Choose next stage or depot');from.via=bend;from.to=a.id;from.route=route;s.tut=false;mode='';return msg('Connected')}
-if(mode){let i=mode-1;if(a||(!i&&!r)||(i&&r))return msg(i?'Pick an empty tile':'Pick open ore');w.m.push(make(i,x,y));s.money-=price(i);s.r-=rp[i];mode='';save();return}
-if(a)return inspect(w.m.indexOf(a))
-if(r)mine(x,y);else build()}
-function mine(x,y){let n=remaining(w,x,y),v=(ore(x,y)==1?3:4)*(1+s.skills[0])*2**s.level*(1+w.m.filter(a=>!a.i&&Math.hypot(x-a.x,y-a.y)<=2).reduce((t,a)=>t+a.l,0));w.ore[[x,y]]=Math.max(0,n-1);s.taps++;earn(v);msg('+$'+fmt(v)+' / '+(n>1?Math.ceil(n-1)+' left':'Manual only'))}
-function inspect(k){let a=w.m[k];show(types[a.i]+' Lv '+a.l,desc[a.i]+' / '+use[a.i]*a.l+' MW'+(!a.i?btn('Mine / '+Math.ceil(remaining(w,a.x,a.y))+' left','mine('+a.x+','+a.y+');inspect('+k+')'):'')+(a.i==6?'<br>'+Math.floor(w.charge)+' stored':'')+(a.to?btn('Remove '+routes[a.route],'delete w.m['+k+'].to;d.close()'):'')+btn('Upgrade $'+price(a.i)*a.l,'upgrade('+k+')')+btn('Refund $'+a.cost,'refund('+k+')'))}
-function refund(k){let a=w.m.splice(k,1)[0];s.money+=a.cost;s.r+=rp[a.i];w.m.forEach(b=>{if(b.to==a.id)delete b.to});d.close()}
-function buy(n,f){if(s.money<n)return alert('Need $'+fmt(n));s.money-=n;f();save();d.close()}
-function upgrade(k){let a=w.m[k],n=price(a.i)*a.l;buy(n,()=>{a.cost+=n;a.l++})}
-function tech(){let n=250*s.global**2,p=10000*4**s.level;show('Upgrades',btn('All lines x'+(s.global+1)+' / $'+fmt(n),'buy('+n+',()=>s.global++)')+btn('Prestige layer '+(s.level+1)+' / $'+fmt(p),'prestige('+p+')')+'<small>Reset all factories for double income and 2 skill points.</small><h3>'+s.points+' skill points</h3>'+['Mining','Sales'].map((a,i)=>btn(a+' Lv '+s.skills[i],'skill('+i+')')).join(''))}
-function skill(i){if(s.points){s.points--;s.skills[i]++;tech()}else alert('Prestige to earn points')}
-function prestige(n){if(s.money>=n&&confirm('Reset all factories and research?')){Object.assign(s,{worlds:[world()],money:0,id:0,global:1,freight:0,r:0});s.level++;s.points+=2;w=s.worlds[0];centerMap();save();d.close()}else if(s.money<n)alert('Reach $'+fmt(n))}
-function lab(){let n=10*2**s.freight;show('Research / '+fmt(s.r)+' RP','Labs produce 1 RP every 4 seconds. Advanced builds spend RP.'+(s.freight<5?btn('Unlock '+routes[s.freight+1]+' / '+n+' RP','unlock('+n+')'):'<br>All routes unlocked')+btn('Worlds','worlds()'))}
-function unlock(n){if(s.r<n)return alert('Need more research');s.r-=n;s.freight++;lab()}
-function worlds(){show('Industrial regions',places.map((a,i)=>btn(a+' x'+(i+1)+(s.worlds[i]?'':' $'+fmt(5000*i*i)),'travel('+i+')',i==s.id?'gold':'')).join('')+'Factories share cash and research. Power is local.')}
-function travel(i){if(!s.worlds[i]){if(i!=s.worlds.length)return alert('Unlock in order');return buy(5000*i*i,()=>{s.worlds.push(world());travel(i)})}s.id=i;w=s.worlds[i];centerMap();d.close()}
-function rewards(){let day=Math.floor(Date.now()/86400000);if(s.day!=day){s.day=day;s.base=0}
-show('Milestones',[[day,'Daily mining',s.taps-s.base,25],['tap','Prospector',s.taps,50],['line','Engineer',w.m.length,5],['mill','Industrialist',s.earned,10000]].map(([id,n,v,t])=>btn(n+' '+Math.floor(v)+'/'+t+'<br>'+(s.claimed[id]?'Claimed':'+$100'),'claim(\''+id+'\','+(v>=t)+')')).join(''))}
-function claim(i,ok){if(ok&&!s.claimed[i]){s.claimed[i]=1;earn(100);rewards()}}
-setInterval(()=>{if(s&&!document.hidden){bonus=Date.now()+30000;msg('Rush order! Double sales for 30s')}},180000)
-function menu(){show('Earth Factory’s',btn('Worlds','worlds()')+btn('Blueprints','plans()')+btn('Rewards','rewards()')+btn('Settings','settings()')+btn('Field guide','guide()')+btn('Save now','save();d.close();msg("Saved")'.replaceAll('"',"'"))+btn('Export save','save();download(s,false)')+btn('Title screen','save();location.reload()'))}
-function guide(){show('Field guide','Tap ore for cash. Place drills on ore and smelters, presses and depots on open tiles. Use Belts to connect them in order. Each line sells automatically.<p>Negative MW drains batteries then stops production. Waste slows output. Build generators and recyclers to balance the grid.</p>Depleted veins only pay on taps. Nearby drills boost manual mining. Drag to pan, pinch to zoom.'+btn('Restart tips','s.tut=true;d.close()'))}
-function plans(){show('Blueprints','Copy the current region. Tap the first drill position to place a copy.'+btn('Save layout','if(w.m.length)localStorage.plan=JSON.stringify(w.m);plans()')+(localStorage.plan?btn('Place layout','bp=JSON.parse(localStorage.plan);mode=\'Place blueprint\';d.close()')+btn('Export layout','download(JSON.parse(localStorage.plan),true)'):'')+btn('Import layout','readFile(true)'))}
-function paste(x,y){let ids=new Map(bp.map(a=>[a.id,crypto.randomUUID()])),cost=0,pts=0,b=bp.find(a=>!a.i)||bp[0],arr=bp.map(a=>{let z=make(a.i,a.x+x-b.x,a.y+y-b.y);cost+=z.cost;pts+=rp[z.i];return {...z,id:ids.get(a.id),to:ids.get(a.to),route:Math.min(a.route,s.freight)}});if(arr.some(a=>at(a.x,a.y)||!!ore(a.x,a.y)==!!a.i))return msg('Check ore and open tiles');if(s.r<pts)return msg('Need '+pts+' RP');buy(cost,()=>{s.r-=pts;w.m.push(...arr);mode=''})}
-function file(data,name,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-function download(data,p){file(JSON.stringify(data),p?'layout.json':'factory.json','application/json')}
-function readFile(p){let f=document.createElement('input');f.type='file';f.accept='.json';f.onchange=async()=>{try{let v=JSON.parse(await f.files[0].text()),ok=a=>Array.isArray(a)&&a.every(z=>[z.x,z.y,z.i,z.route,z.cost,z.l].every(Number.isSafeInteger)&&types[z.i]&&routes[z.route]);if(p&&ok(v)&&v.length){localStorage.plan=JSON.stringify(v);return plans()}let i=[1,2,3].find(i=>!localStorage['ef'+i]);if(!p&&!i)return alert('No empty slot');if(!p&&Number.isInteger(v.id)&&[0,1].includes(v.h)&&typeof v.tut=='boolean'&&v.v===1&&v.worlds[v.id]&&v.worlds.every(o=>ok(o.m))&&[v.money,v.taps,v.global,v.level,v.points,v.r,v.time,v.freight,...v.skills].every(Number.isFinite)&&typeof v.seed=='string'){localStorage['ef'+i]=JSON.stringify(v);return slots()}throw Error()}catch{alert('Invalid file')}};f.click()}
-function profile(){if(location.protocol!='https:')return alert('Open your HTTPS GitHub Pages site first');let id=()=>crypto.randomUUID().toUpperCase(),base=(t)=>'<key>PayloadType</key><string>'+t+'</string><key>PayloadIdentifier</key><string>game.earthfactory.'+id()+'</string><key>PayloadUUID</key><string>'+id()+'</string><key>PayloadVersion</key><integer>1</integer><key>PayloadDisplayName</key><string>Earth Factory’s</string>';file('<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>'+base('Configuration')+'<key>PayloadContent</key><array><dict>'+base('com.apple.webClip.managed')+'<key>Label</key><string>Earth Factory’s</string><key>URL</key><string>'+location.origin+location.pathname.replaceAll('&','&amp;')+'</string><key>FullScreen</key><true/><key>IsRemovable</key><true/></dict></array></dict></plist>','EarthFactory.mobileconfig','application/x-apple-aspen-config')}
-let pts=new Map(),moved=false,last=0
-function coord(e){return [Math.round(X+(e.clientX-innerWidth/2)/zoom),Math.round(Y+(e.clientY-innerHeight/2)/zoom)]}
-function span(){let [a,b]=pts.values();return b?Math.hypot(a.x-b.x,a.y-b.y):0}
-c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);moved=pts.size>1}
-c.onpointermove=e=>{let p=pts.get(e.pointerId);if(!p)return;let l=span(),dx=p.x-e.x,dy=p.y-e.y;if(!moved&&Math.hypot(dx,dy)<6)return;moved=true;pts.set(e.pointerId,e);if(l)zoom=Math.max(28,Math.min(150,zoom*span()/l));else{X+=dx/zoom;Y+=dy/zoom}}
-c.onpointercancel=e=>pts.delete(e.pointerId)
-c.onpointerup=e=>{pts.delete(e.pointerId);if(!moved&&s)tap(...coord(e))}
-c.onwheel=e=>zoom=Math.max(28,Math.min(150,zoom*Math.exp(-e.deltaY*.001)))
-let rects=[[104,183,242,214],[668,183,253,249],[581,555,250,257],[12,558,225,256],[713,1498,182,113],[259,1500,178,100],[480,1500,177,108],[720,1498,171,110],[665,180,260,245],[8,558,230,261]]
-function draw(t){requestAnimationFrame(draw);if(t-last<1000/opts.fps-1||!art.naturalWidth)return;last=t
-if(!s){intro.style.backgroundPosition='center,center '+(18+Math.sin(t/6000)*4)+'%';return}
-let W=innerWidth,H=innerHeight,z=zoom,g=ctx
-if(c.width!=W||c.height!=H){c.width=W;c.height=H}
-g.imageSmoothingEnabled=false
-let px=x=>Math.floor(W/2+(x-X)*z),py=y=>Math.floor(H/2+(y-Y)*z)
-function box(x,y,a,b,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.ceil(a),Math.ceil(b))}
-function text(v,x,y,col){g.textAlign='center';g.font=Math.max(11,z*.16)+'px mill';g.fillStyle='#030613';g.fillText(v,x+1,y+2);g.fillStyle=col;g.fillText(v,x,y)}
-for(let x=Math.floor(X-W/2/z)-1;x<=X+W/2/z+1;x++)for(let y=Math.floor(Y-H/2/z)-1;y<=Y+H/2/z+1;y++){
-let a=px(x),b=py(y),r=ore(x,y)
-g.drawImage(art,380,415,76,76,Math.floor(a-z/2),Math.floor(b-z/2),Math.ceil(z)+1,Math.ceil(z)+1)
-if(r&&!at(x,y)){let left=remaining(w,x,y);g.save();g.translate(a,b);if(r==2)g.filter='grayscale(1)';g.shadowBlur=10+6*Math.sin(t/350);g.shadowColor=r==1?'#ff8538':'#bbdfff';g.beginPath();for(let k=0;k<10;k++)g.lineTo(Math.cos(k*.628)*z*.41,Math.sin(k*.628)*z*.39);g.clip();g.drawImage(art,1,190,112,156,-z*.43,-z*.42,z*.86,z*.85);g.restore();text(left?r==1?'COPPER':'IRON':'TAP',a,b+z*.43,r==1?'#ffbb74':'#dfecff')}}
-for(let a of w.m){let b=w.m.find(v=>v.id==a.to);if(!b)continue;let x=px(a.x),y=py(a.y),mx=a.via?px(a.via[0]):px(b.x),my=a.via?py(a.via[1]):py(b.y)
-for(let [u,v] of [[mx,y],[mx,my],[px(b.x),my],[px(b.x),py(b.y)]]){let len=Math.hypot(u-x,v-y);if(!len)continue;g.save();g.translate(x,y);g.rotate(Math.atan2(v-y,u-x));box(-z*.1,-z*.15,len+z*.2,z*.3,'#11111c');box(0,-z*.11,len,z*.22,'#686777');for(let k=(t/25)%(z*.4);k<len;k+=z*.4){box(k,-z*.09,3,z*.18,'#252537');box(k,-z*.06,z*.12,z*.12,a.i==2?'#dfdeec':'#ff903d')}g.restore();x=u;y=v}}
-for(let a of w.m){let x=px(a.x),y=py(a.y);g.drawImage(art,...rects[a.i],x-z*.46,y-z*.46+Math.sin(t/120)*1,z*.92,z*.88)
-if(a.i==1||a.i==3||a.i==8)for(let i=0;i<6;i++){let v=(t/1400+i/6)%1;box(x+Math.sin(i+t/350)*7,y-z*(.32+v*.4),5+4*v,6,'#b8bbc566')}
-if(a.i==0||a.i==2)for(let k=0;k<4;k++)box(x-z*.35+Math.sin(t/80+k)*9,y+(t/20+k*7)%24,3,3,'#ffc546')
-text(types[a.i].toUpperCase(),x,y+z*.43,'#ffe595')}
-box(0,0,W,H,'rgba(10,14,64,'+(.09+.09*Math.sin(t/30000))+')')
-}
-requestAnimationFrame(draw)
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
-</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Earth Factory’s</title>
+<meta name="description" content="An incremental factory game in pixel art. Mine, smelt, build and automate.">
+<meta name="theme-color" content="#10121B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Earth Factory’s">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<canvas id="game" tabindex="-1" aria-label="Factory floor"></canvas>
+<div id="ui" hidden></div>
+<main id="menu" hidden></main>
+<div id="fps" hidden></div>
+<div id="flash"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="boot">Starting the machines</div>
+<noscript>This game needs JavaScript.</noscript>
+<script src="game.js"></script>
+</body>
+</html>

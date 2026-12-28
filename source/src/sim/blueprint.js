@@ -54,6 +54,7 @@ export function paste(G, b, x, y) {
   return { ...c, n: ids.length };
 }
 // Strict validation for imported files. Anything unknown is refused with a reason.
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export function validate(o) {
   const fail = m => { throw new Error(m); };
   if (!o || typeof o !== 'object' || o.kind !== 'earth-factory-blueprint') fail('This is not an Earth Factory’s blueprint file');
@@ -62,12 +63,12 @@ export function validate(o) {
   const int = (v, a, z) => Number.isInteger(v) && v >= a && v <= z, cells = new Set(), list = [];
   let w = 0, h = 0;
   for (const p of b.list) {
-    const d = p && Object.hasOwn(MACHINES, p.t) ? MACHINES[p.t] : null;
+    const d = p && own(MACHINES, p.t) ? MACHINES[p.t] : null;
     if (!d || d.hidden) fail('Unknown machine in blueprint');
     if (!int(p.x, 0, 255) || !int(p.y, 0, 255) || !int(p.r, 0, 3)) fail('Bad position in blueprint');
-    if (p.rc !== undefined && (!Object.hasOwn(RECIPES, p.rc) || !d.kinds || !d.kinds.includes(RECIPES[p.rc].kind))) fail('Recipe does not match its machine');
+    if (p.rc !== undefined && (!own(RECIPES, p.rc) || !d.kinds || !d.kinds.includes(RECIPES[p.rc].kind))) fail('Recipe does not match its machine');
     if (p.tier !== undefined && (!d.tiered || !int(p.tier, 0, BELT_TIERS.length - 1))) fail('Bad belt tier');
-    if (p.f !== undefined && !Object.hasOwn(ITEM, p.f)) fail('Unknown item filter');
+    if (p.f !== undefined && !own(ITEM, p.f)) fail('Unknown item filter');
     if (p.io !== undefined && (p.io !== 1 || d.role !== 'under')) fail('Bad underground part');
     if (p.pr !== undefined && !int(p.pr, 0, 2)) fail('Bad power priority');
     for (let i = 0; i < d.size; i++) for (let j = 0; j < d.size; j++) { const k = (p.x + i) * 1000 + p.y + j; if (cells.has(k)) fail('Overlapping machines in blueprint'); cells.add(k); }

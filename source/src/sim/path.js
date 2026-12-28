@@ -16,6 +16,9 @@ export const freeTile = (R, x, y) => R.ownsTile(x, y) && !R.at(x, y) && R.world.
 export function routeBelt(R, src, dst, allowUnder) {
   if (!src || !dst) return { why: 'Pick a source and a destination' };
   if (src === dst) return { why: 'Source and destination are the same' };
+  if (R.dirty) R.relink(); // the search relies on current connections
+  // Tiles along the output or waste side of a machine would collect its goods, so routes keep off them where they can.
+  const spill = (x, y) => { let c = 0; for (let d = 0; d < 4; d++) { const e = R.at(x - DX[d], y - DY[d]); if (!e || BELTY[e.d.role] || e === dst) continue; if (e === src) { if (!(src.outs?.length && d === src.r)) c += 3; } else if (hasOut(e) && (d === e.r || (e.d.role === 'maker' && d === ((e.r + 1) & 3)))) c += 8; } return c; };
   const starts = [];
   if (BELTY[src.d.role]) {
     if (src.d.role === 'under' && !src.io) return { why: 'Start from the underground exit instead' };
@@ -67,7 +70,7 @@ export function routeBelt(R, src, dst, allowUnder) {
     for (let a = 0; a < 3; a++) {
       const nd = a === 0 ? d : a === 1 ? (d + 1) & 3 : (d + 3) & 3, nx = x + DX[nd], ny = y + DY[nd];
       if (nx < x0 || ny < y0 || nx >= x0 + W || ny >= y0 + H) continue;
-      if (freeTile(R, nx, ny)) open(id(nx, ny, nd), c + 1 + (a ? .35 : 0) + (R.world.depAt(nx, ny) ? .6 : 0), nx, ny, n);
+      if (freeTile(R, nx, ny)) open(id(nx, ny, nd), c + 1 + spill(nx, ny) + (a ? .35 : 0) + (R.world.depAt(nx, ny) ? .6 : 0), nx, ny, n);
       else if (allowUnder && a === 0 && from[n] !== -2) { // straight hop underground; this tile becomes the entry
         const p = from[n];
         if (p >= 0) { const pq = p >> 2, dist = Math.abs(pq % W + x0 - x) + Math.abs(Math.floor(pq / W) + y0 - y); if (dist > 1) continue; }
