@@ -64,7 +64,7 @@ export class UI {
     if (this.app.tools.mode !== 'idle') this.app.tools.reset(); if (id !== 'inspect') this.app.tools.view.sel = null; this.app.tools.land = null; this.app.tools.view.area = null;
     this.show(id, () => P.PANELS[id](this, arg));
   }
-  inspect(e) { this.app.tools.land = null; this.show('inspect', () => inspectPanel(this, e)); }
+  inspect(e) { this.app.tools.land = null; this.show('inspect', () => inspectPanel(this, e)); this.app.reveal(e); }
   show(id, make) {
     const same = this.sheet?.id === id; const keep = same ? this.sheet.body.scrollTop : 0; if (!same) this.lastFocus = document.activeElement;
     this.live = []; const p = make(); if (!p) return this.closeSheet();

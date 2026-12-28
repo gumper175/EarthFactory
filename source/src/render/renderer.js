@@ -219,7 +219,7 @@ export class Renderer {
     if (view.labels && z > .9) for (const l of view.labels) text(g, l.t, l.x * T, l.y * T, Math.max(1, 1.6 / z * (window.devicePixelRatio || 1) * .62), l.c || WHITE);
   }
   updateParts(dt, top) {
-    const g = this.g, P = this.parts, k = Math.max(1, .95 / this.v.z * (Math.min(3, window.devicePixelRatio || 1)));
+    const g = this.g, P = this.parts, k = Math.max(1.35, 1.3 / this.v.z * (Math.min(3, window.devicePixelRatio || 1)));
     for (let i = P.length - 1; i >= 0; i--) {
       const p = P[i], isT = p.k === 'txt' || p.k === 'item'; if (isT !== top) continue;
       p.t += dt; if (p.t >= p.life) { P[i] = P[P.length - 1]; P.pop(); this.pool.push(p); continue; }

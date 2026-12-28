@@ -62,6 +62,11 @@ export class App {
   sfx(k, a) { this.audio.sfx(k, a); }
   haptic(ms) { haptic(this.prefs.haptics && !this.prefs.saver, ms); }
   groundUrl(g) { this.gu ||= {}; if (this.gu[g]) return this.gu[g]; const c = document.createElement('canvas'), s = [0, 1, 2, 3].map(i => SPR[`ground_${g}${i}`]); c.width = 64; c.height = 64; const x = c.getContext('2d'); s.forEach((q, i) => x.drawImage(this.rd.g.img, q[0], q[1], 32, 32, (i & 1) * 32, (i >> 1) * 32, 32, 32)); return this.gu[g] = c.toDataURL(); }
+  reveal(e) { // keep the inspected machine clear of its own panel
+    const q = this.ui.sheet && document.querySelector('.sheet'); if (!q) return; const r = { left: q.offsetLeft }, C = this.cam, k = T * C.z, s = e.d.size / 2, side = document.body.dataset.layout !== 'port';
+    const x0 = 8, y0 = 64, x1 = side ? r.left - 8 : C.w - 8, y1 = side ? C.h - 8 : C.h - q.offsetHeight - 90, X = C.w / 2 + (e.x + s - C.x) * k, Y = C.h / 2 + C.oy + (e.y + s - C.y) * k, h = s * k;
+    if (X - h > x0 && X + h < x1 && Y - h > y0 && Y + h < y1) return; C.go(C.x + (X - (x0 + x1) / 2) / k, C.y + (Y - (y0 + y1) / 2) / k);
+  }
   fxLevel(e, n) { const x = (e.x + e.d.size / 2) * T, y = (e.y + e.d.size / 2) * T; this.rd.burst(x, y, this.prefs.reduce ? 4 : 14, { col: hexc('#ffdb6e') }); this.rd.float(x, e.y * T - 14, `Level ${e.lv}`, hexc('#ffdb6e')); if (visualTier(e.lv) !== visualTier(e.lv - n)) { this.tools.puff(e); this.sfx('unlock'); } }
   // ---- game sessions ----
   wire(G) {
