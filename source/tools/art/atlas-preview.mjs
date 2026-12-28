@@ -1,0 +1,3 @@
+import { writeFileSync } from 'node:fs'; import { Pix, M } from './pix.mjs'; import { SP } from './tiles.mjs'; import { IT } from './items.mjs';
+const all = { ...IT, ...SP }, P = new Pix(640, 1000); P.rect(0, 0, 640, 1000, M.dark[3]); let x = 2, y = 2, h = 0; for (const k in all) { if (/(belt[123]_|under[12]|splitter[12]|merger[123]|sorter[13]|_\d\d1$)/.test(k)) continue; const p = all[k].p; if (x + p.w > 638) { x = 2; y += h + 3; h = 0; } P.draw(p, x, y); x += p.w + 3; h = Math.max(h, p.h); }
+writeFileSync(process.argv[2], P.crop(0, 0, 640, Math.min(1000, y + h + 4)).up(3).png()); console.log(y + h);

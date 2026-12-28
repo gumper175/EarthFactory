@@ -1,0 +1,3 @@
+import { writeFileSync } from 'node:fs'; import { Pix, M } from './pix.mjs'; import { UI, FR, logo, icon } from './ui.mjs'; import { SP } from './tiles.mjs';
+const P = new Pix(520, 330); P.rect(0, 0, 520, 330, M.dark[3]); let x = 2, y = 2; for (const k in UI) { const p = UI[k].p; if (x + p.w > 518) { x = 2; y += 34; } P.draw(p, x, y); x += p.w + 5; } y += 38; x = 2; for (const k in FR) { P.draw(FR[k], x, y); x += 30; } y += 30; P.draw(logo(), 2, y); P.draw(icon(), 260, y); P.draw(icon(60), 330, y); P.draw(SP.ore_copper_ore0.p, 400, y); P.draw(SP.ore_iron_ore1.p, 440, y); P.draw(SP.ore_gold_ore1.p, 480, y); P.draw(SP.ore_coal1.p, 400, y + 40); P.draw(SP.boulder.p, 440, y + 40); P.draw(SP.ore_uranium_ore1.p, 480, y + 40);
+writeFileSync(process.argv[2], P.up(3).png());
