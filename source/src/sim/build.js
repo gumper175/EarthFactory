@@ -106,7 +106,7 @@ export class Builder {
       if (l.length) this.remove(l, true);
       for (const p of a.old || []) this.restore(p);
       for (const [id, r] of a.turn || []) { const e = R.ents.get(id); if (e) { e.r = r; R.dirty = true; } }
-      return { text: 'Construction undone' };
+      return l.length || a.old?.length ? { text: 'Construction undone' } : { why: 'Already gone' };
     }
     if (a.k === 'del') { let n = 0; for (const p of a.packs) if (this.restore(p)) n++; return n === a.packs.length ? { text: 'Removal undone' } : { why: n ? 'Only part of it could be rebuilt' : 'Cannot rebuild that now' }; }
     if (a.k === 'move') {
@@ -119,7 +119,7 @@ export class Builder {
   restore(p) { // rebuild a removed entity for exactly what was refunded
     const d = MACHINES[p[1]], inv = Big.of(p[6]);
     if (whyNot(this.R, d, p[2], p[3]) || !this.G.pay(inv)) return false;
-    this.R.add(d, p[2], p[3], p[4], { lv: p[5], inv, ...p[7] });
+    this.R.add(d, p[2], p[3], p[4], { lv: p[5], inv, ...p[7], id: this.R.ents.has(p[0]) ? 0 : p[0] }); // same id, so older undo steps still find it
     return true;
   }
   // ---- machine levels -------------------------------------------------------------------------

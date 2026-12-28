@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Earth Factory’s</title>
+<meta name="description" content="An incremental factory game in pixel art. Mine, smelt, build and automate.">
+<meta name="theme-color" content="#10121B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Earth Factory’s">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<canvas id="game" tabindex="-1" aria-label="Factory floor"></canvas>
+<div id="ui" hidden></div>
+<main id="menu" hidden></main>
+<div id="fps" hidden></div>
+<div id="flash"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="boot">Starting the machines</div>
+<noscript>This game needs JavaScript.</noscript>
+<script src="game.js"></script>
+</body>
+</html>

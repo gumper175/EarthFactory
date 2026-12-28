@@ -1,0 +1,14 @@
+{
+  "name": "earth-factorys",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Earth Factory's: a browser factory game without a backend",
+  "scripts": {
+    "art": "node tools/art/build-art.mjs",
+    "build": "node build.mjs",
+    "test": "node --test tests/",
+    "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}

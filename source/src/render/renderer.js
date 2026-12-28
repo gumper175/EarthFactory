@@ -15,7 +15,7 @@ const ITS = ITEMS.map(i => SPR['i_' + i.id]), CHEV = [0, 1, 2, 3].map(i => SPR['
 const BELT = [0, 1, 2, 3].map(t => Array.from({ length: 16 }, (_, m) => SPR[`belt${t}_${m}`]));
 const UND = [0, 1, 2, 3].map(t => [0, 1, 2, 3].map(r => [0, 1].map(i => SPR[`under${t}_${r}${i}`])));
 const JUN = { split: 'splitter', merge: 'merger', sort: 'sorter' };
-const ICON = { [ST.INPUT]: 'st_input', [ST.FULL]: 'st_full', [ST.POWER]: 'st_power', [ST.LINK]: 'st_link', [ST.DRY]: 'st_dry', [ST.RECIPE]: 'st_recipe', [ST.FUEL]: 'st_input', [ST.OFF]: 'st_off' };
+const ICON = { [ST.INPUT]: 'st_input', [ST.FULL]: 'st_full', [ST.POWER]: 'st_power', [ST.LINK]: 'st_link', [ST.DRY]: 'st_dry', [ST.RECIPE]: 'st_recipe', [ST.FUEL]: 'st_input', [ST.OFF]: 'st_off', [ST.PAIR]: 'st_link' };
 const WHITE = 0xffffffff, SH = rgba(8, 9, 14, 90);
 const PROP = { valley: ['bush', 'boulder'], ridge: ['boulder', 'boulder'], basin: ['coalrock', 'bush'], coast: ['bush', 'bush'], desert: ['cactus', 'boulder'], alpine: ['pine', 'snowrock'], north: ['pine', 'snowrock'], complex: ['bollard', 'bollard'] };
 const FLOOR = { valley: [255, 246, 240], ridge: [244, 240, 246], basin: [226, 230, 238], coast: [240, 252, 255], desert: [255, 244, 224], alpine: [236, 246, 255], north: [240, 250, 255], complex: [250, 255, 255] };
@@ -193,7 +193,7 @@ export class Renderer {
   }
   status(M, time) {
     const g = this.g, k = Math.max(1, 1.1 / this.v.z * 1.5);
-    for (const e of M) { if (e.veh || BELTY[e.d.role] || e.d.role === 'pole' || !ICON[e.st] || e.ut > .12 || e.d.role === 'sell' && e.st === ST.INPUT) continue; const s = SPR[ICON[e.st]], y = Math.sin(time * 3 + e.id) * 2; g.quad(s, (e.x + e.d.size / 2) * T - 8.5 * k, e.y * T - 6 - 9 * k + y, s[2] * k, s[3] * k); }
+    for (const e of M) { if (e.veh || BELTY[e.d.role] && e.st !== ST.PAIR || e.d.role === 'pole' || !ICON[e.st] || e.ut > .12 || e.d.role === 'sell' && e.st === ST.INPUT) continue; const s = SPR[ICON[e.st]], y = Math.sin(time * 3 + e.id) * 2; g.quad(s, (e.x + e.d.size / 2) * T - 8.5 * k, e.y * T - 6 - 9 * k + y, s[2] * k, s[3] * k); }
   }
   ports(x, y, size, r, def, al = 255, time = 0) { // arrows for output (green), waste (yellow-brown)
     const g = this.g, c = size / 2, b = Math.sin(time * 6) * 2, put = (d, col) => { const s = SPR['port' + d]; g.quad(s, (x + c + DX[d] * (c + .42)) * T - 6 + DX[d] * b, (y + c + DY[d] * (c + .42)) * T - 6 + DY[d] * b, s[2], s[3], col); };

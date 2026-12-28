@@ -37,6 +37,7 @@ export class Region {
   // ---- grid ---------------------------------------------------------------------------------
   at(x, y) { return this.grid.get(gk(x, y)); }
   ownsTile(x, y) { return this.owned.has(chunkKey(x >> 4, y >> 4)); }
+  *parcels() { for (const k of this.owned) yield [Math.floor(k / 1024) - 512, k % 1024 - 512]; }
   own(cx, cy) { this.owned.add(chunkKey(cx, cy)); this.world.chunk(cx, cy).keep = true; }
   remaining(dep) { return Math.max(0, dep.total * this.game.fx.veins - (this.mined[dep.id] || 0)); }
   add(def, x, y, r, o = {}) {
@@ -148,6 +149,7 @@ export class Region {
     this.order = order;
     this.relinkPower();
     this.fxv = -1;
+    for (const e of L.belts) if (e.d.role === 'under') e.st = e.link || e.back ? ST.IDLE : ST.PAIR;
   }
   sideTargets(e, side) {
     const out = [], s = e.d.size;
@@ -305,7 +307,7 @@ export class Region {
     for (let n = 0; n < NI && budget > 0; n++) {
       while (arr[n] >= 1 && budget > 0) {
         let ok = false;
-        for (let k = 0; k < c; k++) { const i = (e.rr + k) % c; if (this.give(targets[i], n, dir)) { e.rr = (i + 1) % c; ok = true; break; } }
+        for (let k = 0; k < c; k++) { const i = (e.rr + k) % c; if (this.give(targets[i], n, dir, (targets[i].v || 0) * TICK)) { e.rr = (i + 1) % c; ok = true; break; } }
         if (!ok) break;
         arr[n]--; budget--;
         if (arr === e.O) e.totO--; else e.tot--;
@@ -375,7 +377,7 @@ export class Region {
         g.act = g.out > .01 || (!g.fuels && g.on);
         g.st = !g.on ? ST.OFF : g.fuels && !g.avail ? ST.FUEL : g.act ? ST.RUN : ST.IDLE;
         g.ut = g.rate ? g.out / g.rate : 0;
-        if (g.fuels && g.avail) for (const [f, q] of g.fuels) { // a started unit burns down before the next is taken
+        if (g.fuels && g.avail && load > 0) for (const [f, q] of g.fuels) { // a started unit burns down before the next is taken
           g.burn ||= {};
           let b = (g.burn[f] || 0) - q * (g.rate / g.d.gen / this.adv.power) * load * dt;
           while (b <= 0 && g.I[f] > 0) { b++; g.I[f]--; g.tot--; this.cntC[f]++; if (f === FUEL_ROD) g.w = (g.w || 0) + 2; }

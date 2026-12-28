@@ -1,0 +1,5 @@
+// Tiny static server for local testing: node tools/serve.mjs [folder] [port] [prefix]
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const dir = path.resolve(process.argv[2] || 'dist'), port = +(process.argv[3] || 8080), pre = (process.argv[4] || '/').replace(/\/?$/, '/');
+const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (!u.startsWith(pre)) { r.writeHead(404); return r.end(); } u = u.slice(pre.length) || 'index.html'; const f = path.join(dir, u); if (!f.startsWith(dir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end('Not found'); } r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' }); fs.createReadStream(f).pipe(r); }).listen(port, () => console.log(`http://localhost:${port}${pre}`));

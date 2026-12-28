@@ -82,7 +82,7 @@ export class Transport {
           if (v.t <= 0) { const q = Math.min(v.n, Math.max(0, Math.floor(B.cap - B.totO))); B.O[v.it] += q; B.totO += q; v.n -= q; r.moved += q; if (v.n <= 0) { v.ph = PH.BACK; v.t = 0; this.game.S.st.deliveries++; } }
         }
       }
-      A.kwX = (A.kwX || 0) + moving * V.kw * this.game.S.regions[r.a[0]].adv.energy || 0;
+      A.kwX = (A.kwX || 0) + moving * V.kw * (this.game.S.regions[r.a[0]].adv.energy || 1);
       if (moving) A.act = true;
     }
   }
