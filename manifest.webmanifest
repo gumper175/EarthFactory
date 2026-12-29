@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Earth Factory’s",
+  "short_name": "Earth Factory’s",
+  "description": "An incremental factory game in pixel art. Mine, smelt, build and automate.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#10121B",
+  "theme_color": "#10121B",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
